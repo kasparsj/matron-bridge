@@ -15,9 +15,9 @@ const fnBody = (sig) => {
 describe('turn causes reach sendToSession from every turn source', () => {
   it('a user\'s message names itself by convo and seq, on the direct send and on the queue entry', () => {
     expect(fnBody('function journalOnText(')).toContain('const causes = seq != null && convoId ? [userMessageCause(convoId, seq)] : null;');
-    expect(fnBody('function journalOnText(')).toContain('journalRouteTextToSession(session, body, { causes })');
+    expect(fnBody('function journalOnText(')).toContain('journalRouteTextToSession(session, body, { causes, seq, convoId })');
     const route = fnBody('async function journalRouteTextToSession(');
-    expect(route).toContain('{ keepRestartBudget = false, causes = null, bridgeOrigin = false } = {}');
+    expect(route).toContain('{ keepRestartBudget = false, causes = null, bridgeOrigin = false, seq, convoId } = {}');
     expect(route).toContain('const entry = tagCauses(markJournalOrigin([{ type: \'text\', text: trimmed }]), causes);');
     expect(route.match(/sendTextToSession\(session, trimmed, \{ skipJournalMirror: true, causes \}\)/g)).toHaveLength(2);
   });
@@ -37,7 +37,7 @@ describe('turn causes reach sendToSession from every turn source', () => {
   });
 
   it('a Codex async question\'s answer, sent as a message of its own, carries the replies\' causes', () => {
-    expect(fnBody('function journalRoutePromptReply(')).toContain('session.codexPrompts.answer({ choice, text, causes });');
+    expect(fnBody('function journalRoutePromptReply(')).toContain('session.codexPrompts.answer({ choice, text, targetSeq: target_seq, causes });');
     expect(fnBody('async function journalRouteTextToSession(')).toContain('session.codexPrompts.answer({ text: trimmed, causes });');
     const submit = fnBody('function submitCodexAsyncAnswer(');
     expect(submit).toContain('function submitCodexAsyncAnswer(session, text, causes = null) {');
